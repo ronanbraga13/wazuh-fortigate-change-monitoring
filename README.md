@@ -131,6 +131,15 @@ O evento foi decodificado corretamente, mas ficou associado à regra de agrupame
 - [ ] Integrar o FortiGate da filial RJ.
 - [ ] Validar a inicialização após reboot e documentar resultados finais.
 
+## Evidências selecionadas
+
+| Evidência | Registro |
+|---|---|
+| Recuperação e validação dos serviços | [Serviços ativos](evidencias/01-servicos-ativos.webp) |
+| Coletor UDP/514 em escuta | [Validação Syslog](evidencias/02-coletor-syslog.webp) |
+| Primeiro alerta indexado | [Dashboard](evidencias/03-alerta-dashboard.webp) |
+| Diagnóstico da lacuna de exclusão | [Regra nativa e logtest](evidencias/04-diagnostico-exclusao.png) |
+
 ## Referências
 
 - [Wazuh — configuração de recebimento remoto](https://documentation.wazuh.com/current/user-manual/reference/ossec-conf/remote.html)
