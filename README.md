@@ -1,6 +1,6 @@
 # Monitoramento de alterações no FortiGate com Wazuh
 
-🚧 **LAB em construção** — última atualização: 17/12/2026.
+🚧 **LAB em construção** — última atualização: 18/12/2026.
 
 ## Objetivo
 
@@ -91,7 +91,7 @@ O processo `wazuh-remoted` ficou em escuta e os pacotes chegaram ao servidor. Os
 | Alteração geral de configuração | Alerta nativo 81608, nível 7 |
 | Criação de objeto de endereço | Alerta nativo 81631, nível 3 |
 | Edição de objeto de endereço | Alerta nativo de alteração, visualizado no Dashboard |
-| Exclusão de objeto de endereço | Log recebido e decodificado, mas sem alerta correspondente |
+| Exclusão de objeto de endereço | Alerta personalizado 100100, nível 7, validado no Logtest e no Dashboard |
 
 Todos os testes foram realizados de forma controlada, utilizando objetos temporários não associados a políticas de firewall.
 
@@ -115,7 +115,45 @@ Phase 3: Completed filtering (rules).
 
 O evento foi decodificado corretamente, mas ficou associado à regra de agrupamento de nível 0. Para a amostra testada, a ausência de alerta está relacionada à cobertura da regra nativa, não ao transporte Syslog.
 
-**Ponto de retomada:** criar uma regra personalizada (ID proposto 100100) que herde a regra 81603, identifique a ação Delete e restrinja o Log ID observado; validar com logtest, aplicar e repetir o teste no firewall. A regra ainda não foi criada nem aplicada.
+## 6. Regra personalizada de exclusão (18/12/2026)
+
+A regra 100100 foi criada no arquivo `/var/ossec/etc/rules/fortigate_custom_rules.xml`, sem modificar o ruleset nativo. O ID está na faixa recomendada para regras personalizadas. O nível 7 foi definido para este laboratório.
+
+```xml
+<group name="fortigate,syslog,configuration_change,">
+  <rule id="100100" level="7">
+    <if_sid>81603</if_sid>
+    <action>Delete</action>
+    <field name="logid">^0100044547$</field>
+    <description>FortiGate: Exclusão de objeto de configuração.</description>
+  </rule>
+</group>
+```
+
+Arquivo utilizado: [fortigate_custom_rules.xml](regras/fortigate_custom_rules.xml).
+
+### Validação e ajuste
+
+A primeira versão utilizava `<action>^Delete$</action>`. Embora a validação de configuração não apresentasse erros, o Logtest continuava retornando a regra pai 81603 (nível 0). A configuração do diretório de regras personalizadas foi conferida. A troca para a comparação literal `<action>Delete</action>` resolveu o problema no teste, mantendo a condição do Log ID.
+
+```bash
+/var/ossec/bin/wazuh-analysisd -t
+/var/ossec/bin/wazuh-logtest
+```
+
+Resultado do Logtest após a correção: regra 100100, nível 7, com indicação de que um alerta seria gerado.
+
+Após reiniciar o Manager, o objeto temporário foi recriado e excluído no FortiGate. O novo alerta apareceu no Dashboard às 14:47:21 do dia 18/12/2026; a ação Delete, o objeto, o Log ID e a descrição personalizada foram confirmados. O campo log bruto da evidência pública foi ocultado para preservar os identificadores do equipamento.
+
+Filtro utilizado em Threat Hunting → Events:
+
+```text
+rule.id: 100100
+```
+
+O teste positivo em evento real está concluído. A validação negativa específica da regra (confirmar que Add e Edit não disparam 100100) ainda precisa ser registrada.
+
+**Ponto de retomada:** monitorar criação, edição e exclusão de políticas de firewall desabilitadas, identificar os campos disponíveis e separar as detecções por operação e criticidade.
 
 ## Próximas etapas
 
@@ -124,7 +162,8 @@ O evento foi decodificado corretamente, mas ficou associado à regra de agrupame
 - [x] Integrar FortiGate Matriz e validar o fluxo até o Dashboard.
 - [x] Testar autenticação e mudanças de objetos de endereço.
 - [x] Identificar a lacuna de detecção para exclusões.
-- [ ] Validar regra personalizada de exclusão, incluindo testes positivos e negativos.
+- [x] Criar e validar regra personalizada de exclusão no Logtest e em evento real.
+- [ ] Registrar teste negativo da regra 100100 para Add e Edit.
 - [ ] Testar criação, alteração e exclusão de políticas desabilitadas.
 - [ ] Testar alterações administrativas críticas e correlação de falhas de autenticação.
 - [ ] Configurar notificações por e-mail.
@@ -139,6 +178,9 @@ O evento foi decodificado corretamente, mas ficou associado à regra de agrupame
 | Coletor UDP/514 em escuta | [Validação Syslog](evidencias/02-coletor-syslog.webp) |
 | Primeiro alerta indexado | [Dashboard](evidencias/03-alerta-dashboard.webp) |
 | Diagnóstico da lacuna de exclusão | [Regra nativa e logtest](evidencias/04-diagnostico-exclusao.png) |
+
+| Validação da regra personalizada | [Logtest](evidencias/05-regra-delete-logtest.png) |
+| Alerta real de exclusão | [Dashboard (log bruto ocultado)](evidencias/06-alerta-delete-dashboard.png) |
 
 ## Referências
 

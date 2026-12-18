@@ -1,0 +1,8 @@
+<group name="fortigate,syslog,configuration_change,">
+  <rule id="100100" level="7">
+    <if_sid>81603</if_sid>
+    <action>Delete</action>
+    <field name="logid">^0100044547$</field>
+    <description>FortiGate: Exclusão de objeto de configuração.</description>
+  </rule>
+</group>
